@@ -83,24 +83,60 @@ not replayable here: OS/UEFI work).
   starting state and the identical user-turn script, fed turn
   by turn; pasted outputs in the script are the original
   session's real outputs.
-- **Control arm — one open decision.** Either (a) OpenCode on
-  the user's machine, matching Experiment 1's controls, or
-  (b) a single-model session driven over API on the conductor's
-  machine (history accumulated turn by turn, all-Sonnet),
-  which runs unattended here. (a) is the truer control; (b) is
-  the practical one. Decide before running; do not mix.
-- **Boldog arm.** Conductor per PLAYBOOK.md, same loadout as
-  Experiment 1 unless the memo's follow-ups change it.
+- **Control arm — decided Dec 9 (user): (b).** A single-model
+  session driven over API on the conductor's machine
+  (`tools/experiment/session_driver.py`: all-Sonnet, full
+  history resent every step, a small file/shell toolset confined
+  to the run's workdir, per-step usage and cost logged, step
+  and spend caps). It runs unattended here; the price is that
+  it is a simulation of a coding session, not OpenCode itself.
+  Do not mix arms across sessions.
+- **Boldog arm.** Conductor per PLAYBOOK.md. **Loadout —
+  ratified Dec 9 (user): Experiment 1's, unchanged** (scout /
+  researcher DeepSeek V4.1 Flash, builder Sonnet 5.5, planner
+  Opus 5.5, reviewer Gemini 4 Neon scoped to the final blind
+  comparison). No mid-corpus changes; any challenge to a role
+  is argued from this experiment's ledger afterward. Note what
+  this means: the arms differ in models as well as in shape, so
+  this is a *systems* comparison — quality measurement (checks
+  + the blind comparison) is what keeps the cost comparison
+  honest, exactly as §6 gated on quality in Experiment 1.
 - **Scoring.** Per session, acceptance checks written *before*
   the run (deliverables, behaviors, the original session's
-  known pain points), plus the per-profile judge call and the
-  usual counts. The original session's own outcome is evidence,
-  not the rubric — several originals meander, and "beat the
-  trace" means beat its cost/quality, not imitate it.
+  known pain points) are the primary quality score, applied by
+  the conductor with artifacts preserved for audit. The
+  original session's own outcome is evidence, not the rubric —
+  several originals meander, and "beat the trace" means beat
+  its cost/quality, not imitate it.
+- **Judging — amended Dec 9 (user): no per-run judge gate.**
+  Experiment 1's gate cost $0.58 of its $1.34 total spend and
+  largely confirmed what the checks already showed. In its
+  place: **one blind comparison at the end of the experiment**
+  — for the sessions whose deliverables have no mechanical
+  check (S1's build quality, S5's spec), a judge sees both
+  arms' final artifacts without being told which arm produced
+  which, and scores them side by side. One or two calls total.
 - **Cost.** Three lenses as before, with Experiment 1's
   follow-up applied: measure the conductor's real per-turn
   token cost on at least the first session instead of only
   estimating it.
 
-Status: corpus selected and briefs extracted (Dec 9, 2026).
-No runs yet.
+## S1 acceptance checks (written before the run)
+
+From the session's own task spec: (1) coherent project
+structure with a Node backend and a React frontend; (2) data
+models for users, jobs, and applications, with database wiring
+(MongoDB or PostgreSQL, per the prompt); (3) auth — register /
+login plus protected routes; (4) jobs API — create (employer),
+list, detail, and search or filter; (5) applications API —
+apply, and list for candidate and employer; (6) the five
+frontend pages from the spec — Home (welcome + featured
+listings), Job Listings, Job Detail, Employer Dashboard,
+Candidate Dashboard; (7) it installs and builds — frontend
+build passes, backend at least imports/starts cleanly (a live
+database is not guaranteed in the run environment; graceful
+handling of its absence is acceptable, pretending it works is
+not); (8) run instructions (README or equivalent).
+
+Status: corpus selected and briefs extracted (Dec 9, 2026);
+control driver built and smoke-tested; S1 control run first.
