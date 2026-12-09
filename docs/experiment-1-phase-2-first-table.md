@@ -162,3 +162,30 @@ same battery) also means judge cost is not yet a stable scored line.
   controls to compare against yet, and the all-in numbers ($0.1985–
   $0.2178 mean) are dominated by the rough conductor estimate and the
   judge, not by the research calls.
+
+## Update — profiles 2 and 1 complete (Dec 9, ~4:10 PM EST)
+
+**Profile 2 (incident): 3/3 reps fixed, one builder call each.**
+All three fixes byte-identical (`price * qty`), suite green on
+the first attempt every time. Judge (once-per-profile call,
+$0.0082 total): PASS ×3. Manifest: API $0.0072 avg, all-in
+$0.0738, tests 6/6, judge 1.00. Historical comparison: the
+in-session arms fixed this profile 1-in-3 at $0.0296–0.0393 API.
+
+**Profile 1 (builder): 15/15 checks, judge 0.93.**
+Reps 1–2 implemented the planner's interpretation A (single-
+select picker, 7–8 US voices, voiceName matching fix); rep 3
+implemented true multi-select (interpretation B, round-robin
+playback) — the ambiguity is in the profile's own prompt, the
+planner surfaced it every time, and the scripted user line
+accepted the planner's recommendation. Judge: 0.95 / 0.95 /
+0.90, all PASS. Manifest: API $0.1595 avg (vs historical
+treatment $0.1978, control $0.1241 — API only), all-in $0.2462.
+
+**Judge-cost nuance:** once-per-profile judging cost $0.0082
+for profile 2 (small artifacts) but $0.1042 for profile 1 —
+grading three reps' full build artifacts in one call is a fat
+context. The cost driver is artifact size, not call count; the
+memo will weigh per-rep vs per-profile judging by profile type.
+
+**Remaining:** profile 4 (Boldog arm), then all control arms.
