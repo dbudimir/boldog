@@ -132,7 +132,53 @@ answer quality. A split result is a valid result — if Boldog
 wins research and side-quest shapes and loses builder shapes,
 the memo says exactly that and the loadout learns it.
 
-## 7. Honest limits
+## 7. Phase 2 run protocol (written before the counted runs)
+
+**Profile 3 (researcher) — per rep:** fixture reset → job
+(arm=boldog, profile=3) → scout map call → the four S23
+questions as researcher calls with the rehearsal's file slices →
+conductor verification against the source → judge gate with a
+trimmed context (the four answers + the files each cites).
+Scoring rubric (0/1 per question, applied identically to control
+transcripts later): Q1 names concept B as shipped; Q2 describes
+the maxRetry loop (tokenize + confirm per attempt, `{ok:false}`
+on the final attempt, no backoff); Q3 states the current
+implementation is localStorage and gives a defensible
+recommendation; Q4 states nothing in the codebase reads pageSize
+(it is a dead value) or correctly bounds the claim to what it
+checked. Judge score = fraction of questions passed by the judge.
+
+**Profile 5 (side-quest battery) — the battery, fixed in
+advance.** Six standalone questions, no project context, asked
+of a fresh researcher call each (controls answer them inside a
+large running session):
+
+1. What does Command-I do in Xcode? *(Key: re-indents the
+   selected code.)*
+2. In CSS, what's the difference between `visibility: hidden`
+   and `display: none`? *(Key: hidden keeps the layout space,
+   none removes the box entirely.)*
+3. What does `git rebase --onto` do? Give a one-line example.
+   *(Key: transplants a range of commits onto a new base.)*
+4. In Swift, when would you use a `weak` reference? *(Key: to
+   avoid a strong reference cycle / retain cycle.)*
+5. What HTTP status code means "Too Many Requests," and which
+   header usually accompanies it? *(Key: 429, Retry-After.)*
+6. In SQL, what's the difference between WHERE and HAVING?
+   *(Key: WHERE filters rows before grouping; HAVING filters
+   after aggregation.)*
+
+Scoring: 0/1 per question against the key (conductor-verified),
+judge grades the same answers cold. A rep = one pass through
+all six.
+
+**Conductor cost estimate (the §5 method, made concrete):**
+count the conductor's operator turns per run (tool-calling
+turns spent driving it); estimate $0.02/turn, deliberately
+rough and stated wherever the number is used. API cost is exact
+from the ledger.
+
+## 8. Honest limits
 
 - n=3 is directional evidence, not statistical proof; the A/B
   runs swung ~15% between repeats. The memo will say so.
