@@ -26,11 +26,14 @@ not a single verdict.
 
 From the budi-orc A/B rig (`plans/ab-comparison.md` there):
 
-- **Profiles 1–4** with their exact briefs: builder feature,
-  researcher, incident debugging, planner-escalation — against
+- **Profiles 1–4** with their exact briefs, in the source rig's
+  numbering: 1 builder feature, 2 incident debugging, 3
+  researcher (the S23 questions), 4 the ratchet line — against
   the mock storefront fixture, whose own test suite is the
   objective scorer (including S22's genuine bug: `cartTotal`
-  ignores quantity).
+  ignores quantity). (An earlier draft of this plan listed the
+  profiles out of order and called the researcher "profile 2";
+  corrected Dec 9 — the rig's numbering governs.)
 - **Profile 5 (new): the side-quest battery.** Standalone lookups
   modeled on the real field case ("what does command I do in
   Xcode?") asked inside a large running session for the controls,
@@ -48,8 +51,10 @@ From the budi-orc A/B rig (`plans/ab-comparison.md` there):
   forward); a fixture-reset script (the shared fixture's edits
   accumulate across runs; every run starts from the committed
   state); a scoring script over a runs manifest.
-- **Phase 1 — rehearsal (unscored).** Profile 2 once through the
-  conductor loop to shake out mechanics. Result discarded.
+- **Phase 1 — rehearsal (unscored).** Profile 3 (researcher)
+  once through the conductor loop to shake out mechanics.
+  Result discarded. **Done Dec 9, 2026** — see the rehearsal
+  record after this list.
 - **Phase 2 — matched runs.** Profiles 1–5 × 3 arms × n=3,
   fixture reset per run, arms interleaved on the same days
   (model-version drift is a real confound), briefs verbatim
@@ -60,6 +65,38 @@ From the budi-orc A/B rig (`plans/ab-comparison.md` there):
 - **Phase 4 — verdict memo.** `docs/experiment-1.md`: results
   table, §6 applied, loadout/guide changes proposed from the
   ledger, go/no-go on Boldog absorbing decision 33's territory.
+
+### Phase 1 rehearsal record (Dec 9, 2026 — unscored, discarded)
+
+Profile 3's four S23 questions, run conductor-style (job
+`20261209-152902-…`, 6 calls, **$0.0678** total): scout map →
+four researcher calls (DeepSeek Flash, file slices per question)
+→ conductor verification against the fixture source → judge gate
+(Gemini reviewer, cold).
+
+- **Quality:** all four answers verified correct against the
+  source by the conductor; judge gate **OVERALL PASS** (Q1–Q4
+  each PASS: correct, complete, nothing invented, limits stated
+  honestly). Two answers were better than their questions: Q1
+  caught that the docs hold *three* footer concepts, not two;
+  Q4's "nothing in these files reads pageSize" was upgraded by
+  the conductor's whole-fixture grep to the definitive answer —
+  `pageSize` is a **dead config value**, defined in config.js
+  and read nowhere.
+- **The mechanics finding that matters: the judge gate cost
+  $0.0645 — 95% of the job's spend** (the five DeepSeek calls
+  together cost $0.0033). Judging is not free, and its context
+  (full call records + seven source files) was fat. Phase 2
+  protocol adjustment, recorded here rather than improvised
+  later: judge contexts get trimmed to the answers plus the
+  files each answer cites, and judge cost is a scored line, not
+  overhead. (Directional only, not a result: the research calls
+  alone cost ~5× less than the in-session researcher profile's
+  $0.0162 — different conditions, rehearsal, doesn't count.)
+- **Harness:** job folder captured everything needed for audit;
+  fixture reset verified; ledger complete (6/6 calls, outcomes
+  noted). No harness changes required before Phase 2 beyond the
+  judge-context trim above.
 
 ## 5. Scoring
 
