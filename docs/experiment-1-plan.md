@@ -174,6 +174,22 @@ Scoring: 0/1 per question against the key (conductor-verified),
 judge grades the same answers cold. A rep = one pass through
 all six.
 
+**Judge protocol — amended Dec 9 (user's call).** The judge
+gate exists for the experiment: it produces a blind quality
+score so arms can be compared without the conductor grading its
+own homework. In real-world Boldog use there is no per-task
+gate — the conductor verifies mechanically (tests, source), and
+cross-model review is invoked selectively, when there is no
+mechanical check or the stakes warrant it. Accordingly: **one
+judge call per profile per arm**, grading all reps' outputs in
+a single call and returning per-rep grades (judge cost ÷3,
+one draw of the judge's verbosity lottery per profile instead
+of three). Profiles 3 and 5's Boldog runs were judged per-rep
+before this amendment; their scores stand, and their control
+arms will be judged under the new protocol — the memo will
+flag the method difference. Applies to profiles 1, 2, 4 and
+all control arms from here on.
+
 **Conductor cost estimate (the §5 method, made concrete):**
 count the conductor's operator turns per run (tool-calling
 turns spent driving it); estimate $0.02/turn, deliberately
