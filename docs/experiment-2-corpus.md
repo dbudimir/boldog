@@ -138,5 +138,15 @@ database is not guaranteed in the run environment; graceful
 handling of its absence is acceptable, pretending it works is
 not); (8) run instructions (README or equivalent).
 
+Validation note (user, Dec 9): where an arm's app needs data
+to exercise or photograph, **mock/seed data is acceptable as a
+validation step** — record what was seeded; do not treat an
+unavailable live database as a blocker or fake its presence.
+
 Status: corpus selected and briefs extracted (Dec 9, 2026);
-control driver built and smoke-tested; S1 control run first.
+control driver built and smoke-tested. Scope narrowed Dec 9
+(user): **start with S1 only** — the job-board build — including
+a visual comparison (screenshots of the spec's five pages from
+both arms' running apps, side by side). First control attempt
+crashed on a dropped connection 6 steps in ($0.32 spent);
+driver needs retry + incremental history before the relaunch.
