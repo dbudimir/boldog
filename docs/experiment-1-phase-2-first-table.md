@@ -189,3 +189,38 @@ context. The cost driver is artifact size, not call count; the
 memo will weigh per-rep vs per-profile judging by profile type.
 
 **Remaining:** profile 4 (Boldog arm), then all control arms.
+
+## Update — profile 4 complete; Boldog arm finished (Dec 9, ~4:20 PM EST)
+
+**Profile 4 (ratchet): tests 17/18, judge 0.87, API $0.1645
+avg, all-in $0.2712.** All three reps: restyle applied to the
+existing stylesheet, a genuinely width-proof layout plan
+(intrinsic sizing — grid auto-fit/minmax, flex-wrap,
+overflow-wrap), brand color applied with the value stated
+(#1e5bd8 / #0b3d91 / #14407a — no brand color exists in the
+project; reps 1–2 flagged the assumption, rep 3 didn't), and
+the status questions answered by the conductor from the job
+record at no API cost — the detour shape this profile exists
+to probe. Judge: 0.75 / 0.95 / 0.90, all PASS (rep 1 docked
+for skipping the plan's literal step 1, a reproduce step, in
+favor of the first code step; rep 2's step 1 was a test matrix
+and was delivered exactly as specified).
+
+**The §6 check the harness can already compute: profile 4's
+all-in $0.2712 does NOT beat the $0.166 bar.** On API alone the
+arm is under the bar ($0.1208 before the judge share, $0.1645
+with it). The gap is the conductor estimate ($0.02/turn,
+pre-registered as deliberately rough) plus judging. Two
+asymmetries the verdict memo must weigh honestly: the $0.166
+control figure never priced its human driver either, and the
+conductor method was fixed before the runs. Nothing about §6
+is settled until the control arms exist — but the direction of
+the tension is now visible, and it is the same tension as
+budi-orc's: orchestration quality is proven, orchestration
+overhead is the bill.
+
+**Boldog arm final (n=3 each):** P1 15/15 · judge 0.93 ·
+all-in $0.2462 | P2 6/6 · 1.00 · $0.0738 | P3 12/12 · 1.00 ·
+$0.2178 | P4 17/18 · 0.87 · $0.2712 | P5 17/18 · 0.94 ·
+$0.1985. Total quality: 67/69 checks. Remaining: control arms
+(his Mac or historical baselines), then the Phase 4 memo.
