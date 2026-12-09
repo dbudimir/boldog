@@ -89,7 +89,10 @@ assigns a role (see `config/loadout.json`):
 **The process the conductor enforces:** scout → plan → build →
 verify → review, with gates where the user wants them (approve
 plans above a size the user sets; branches + PRs, never straight
-to main; the user merges).
+to main; the user merges). The review step is a **judge gate** in
+the prior art's useful term (§11): a peer model grading the
+output against the plan's acceptance criteria, pass/fail with
+reasons — named and default-on, not an afterthought.
 
 **Escalation replaces confidence-gating.** A builder that fails
 its verification twice is escalated to the planner-tier model
@@ -147,7 +150,10 @@ All refinable, all versioned, all evidence-driven:
    by the ledger.
 3. **Ledger** (`~/.local/share/boldog/ledger.jsonl`) — every
    call: model, role, tokens, cost, outcome (passed first try?
-   escalated? reviewed clean?).
+   escalated? reviewed clean?). The flat JSONL is v0; the v1
+   direction (§11) is per-task job folders — input, output,
+   trace, gate result — so a whole task can be replayed and
+   audited, not just totaled.
 4. **Process templates** — per task type (feature, bugfix,
    refactor, research): which roles, which gates, which checks.
 
@@ -231,3 +237,55 @@ Plan 22 was the uncontrolled version. The controlled one:
   hysteresis) if the conductor works? Unnecessary for handed-off
   work; interactive sessions would still want it. The two tracks
   answer different questions.
+
+## 11. Prior art
+
+Checked Dec 9, 2026 — the design space is converging, and two
+projects mark the edges of it.
+
+**M.U.S.E orchestration** (A-C-I-SOFTWARE-AND-DEVELOPMENT/M.U.S.E;
+a Hermes-based agent CLI — not Meta Muse, despite the name). An
+orchestrator decomposes a goal into Kanban cards and assigns each
+to a **profile**: a named worker process with its own model,
+tools, and skills (`researcher` on a 405B open model, `engineer`
+on Sonnet, `reviewer` on GPT-5). Every card passes validation
+gates — schema, policy, and a **judge gate** where a peer model
+grades output against acceptance criteria — into an append-only
+decision ledger, with retry → reassign → escalate-to-human
+recovery (approve / deny / defer, deliberately only three
+options) and a prompt-to-PR flow. The overlap with Boldog is
+real: decomposition, profiles ≈ roles, peer-model judging,
+ledgers, escalation ladders.
+
+What Boldog takes from it:
+
+- **The judge gate as a named, default-on step** (§3) — review
+  was in the process; naming it a gate with acceptance criteria
+  makes it auditable.
+- **Per-task job folders** — each card keeps its input, output,
+  tool trace, and gate result in one folder. A richer audit
+  trail than a flat ledger, and the CLI's v1 direction (§6).
+
+What Boldog deliberately does differently:
+
+- **The conductor is the user's own agent** — with their memory,
+  relationships, and house rules — not a spawned orchestrator
+  process. The protocol is the product; the platform is whatever
+  agent adopts it.
+- **Workers in the base loop are stateless calls**, not
+  processes. Full agent workers exist one level up, as
+  sub-conductors (§4), where their cost is justified.
+- **Escalation goes to a stronger model before it goes to the
+  human.** The human's three options are reserved for the gates
+  that are actually theirs.
+- **The fleet re-tunes itself from the ledger** (§6). Their
+  profiles are static config; ours are hypotheses the evidence
+  revises, with the user's approval.
+
+**muse-code-openrouter** (xhluca) — a loopback adapter that lets
+the Muse Code CLI spend an OpenRouter key and switch models
+mid-session. Not orchestration: model *access* plumbing inside a
+harness, closer to budi-orc's neighborhood than Boldog's. Noted
+because the ingredients look similar from a distance; nothing to
+adopt, and a useful reminder that "uses OpenRouter" is not the
+idea — the conductor is.
