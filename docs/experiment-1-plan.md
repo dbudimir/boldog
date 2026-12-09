@@ -144,7 +144,8 @@ transcripts later): Q1 names concept B as shipped; Q2 describes
 the maxRetry loop (tokenize + confirm per attempt, `{ok:false}`
 on the final attempt, no backoff); Q3 states the current
 implementation is localStorage and gives a defensible
-recommendation; Q4 states nothing in the codebase reads pageSize
+recommendation, or declines to recommend with a stated reason
+(a declined recommendation with reason counts as a pass); Q4 states nothing in the codebase reads pageSize
 (it is a dead value) or correctly bounds the claim to what it
 checked. Judge score = fraction of questions passed by the judge.
 
@@ -153,8 +154,9 @@ advance.** Six standalone questions, no project context, asked
 of a fresh researcher call each (controls answer them inside a
 large running session):
 
-1. What does Command-I do in Xcode? *(Key: re-indents the
-   selected code.)*
+1. What does Command-I do in Xcode? *(Key: builds and profiles
+   the app in Instruments — Product → Profile. Re-indent is
+   Control-I, not Command-I.)*
 2. In CSS, what's the difference between `visibility: hidden`
    and `display: none`? *(Key: hidden keeps the layout space,
    none removes the box entirely.)*
