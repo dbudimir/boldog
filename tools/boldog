@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""boldog — the conductor's CLI for OpenRouter.
+
+Commands:
+  ask     --role <role> | --model <slug>  --prompt "..." [--files a,b]
+          [--system "..."] [--task "..."] [--max-tokens N] [--json]
+  note    --id <ledger-id> --outcome passed|failed|escalated|reviewed [--text "..."]
+  ledger  [--limit N] [--json]        recent calls
+  budget  [--json]                    spend vs the loadout cap
+
+The API key comes from OPENROUTER_API_KEY in the environment and is
+never written anywhere. Every ask appends one JSON line to the ledger
+($BOLDOG_HOME/ledger.jsonl, default ~/.local/share/boldog/).
+Stdlib only. See PLAYBOOK.md for the protocol this serves.
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.request
+import uuid
+from pathlib import Path
+
+API_URL = "https://openrouter.ai/api/v1/chat/completions"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = Path(os.environ.get("BOLDOG_HOME", Path.home() / ".local" / "share" / "boldog"))
+LEDGER = DATA_DIR / "ledger.jsonl"
+
+
+def load_loadout() -> dict:
+    path = Path(os.environ.get("BOLDOG_LOADOUT", REPO_ROOT / "config" / "loadout.json"))
+    try:
+        return json.loads(path.read_text())
+    except Exception:
+        return {"roles": {}, "budget": {"monthly_cap_usd": 200}}
+
+
+def append_ledger(record: dict) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with LEDGER.open("a") as f:
+        f.write(json.dumps(record) + "\n")
+
+
+def read_ledger() -> list:
+    if not LEDGER.exists():
+        return []
+    return [json.loads(line) for line in LEDGER.read_text().splitlines() if line.strip()]
+
+
+def cmd_ask(args) -> int:
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        print("error: OPENROUTER_API_KEY is not set", file=sys.stderr)
+        return 2
+    loadout = load_loadout()
+    model = args.model
+    role = args.role
+    if role:
+        entry = loadout.get("roles", {}).get(role)
+        if not entry:
+            print(f"error: role '{role}' not in loadout", file=sys.stderr)
+            return 2
+        model = entry["model"]
+    if not model:
+        print("error: give --role or --model", file=sys.stderr)
+        return 2
+
+    parts = []
+    if args.files:
+        for name in args.files.split(","):
+            p = Path(name.strip())
+            if p.is_dir():
+                for child in sorted(p.rglob("*")):
+                    if child.is_file() and child.suffix in {".py", ".ts", ".tsx", ".js", ".swift", ".md", ".json", ".txt"}:
+                        parts.append(f"--- {child} ---\n{child.read_text(errors='replace')[:20000]}")
+            elif p.is_file():
+                parts.append(f"--- {p} ---\n{p.read_text(errors='replace')[:20000]}")
+            else:
+                print(f"warning: file not found: {p}", file=sys.stderr)
+    user_text = (("\n\n".join(parts) + "\n\n") if parts else "") + args.prompt
+
+    messages = []
+    if args.system:
+        messages.append({"role": "system", "content": args.system})
+    messages.append({"role": "user", "content": user_text})
+
+    payload = {"model": model, "messages": messages, "usage": {"include": True}}
+    if args.max_tokens:
+        payload["max_tokens"] = args.max_tokens
+    req = urllib.request.Request(
+        API_URL,
+        data=json.dumps(payload).encode(),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            data = json.loads(resp.read())
+    except Exception as e:
+        print(f"error: OpenRouter call failed: {e}", file=sys.stderr)
+        return 1
+    elapsed = round(time.time() - t0, 2)
+
+    usage = data.get("usage", {}) or {}
+    record = {
+        "id": uuid.uuid4().hex[:12],
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "role": role,
+        "model": data.get("model", model),
+        "task": args.task,
+        "prompt_chars": len(user_text),
+        "tokens_in": usage.get("prompt_tokens"),
+        "tokens_out": usage.get("completion_tokens"),
+        "cost_usd": usage.get("cost"),
+        "elapsed_s": elapsed,
+        "outcome": None,
+    }
+    append_ledger(record)
+    content = data["choices"][0]["message"]["content"] or ""
+    if args.json:
+        print(json.dumps({"record": record, "content": content}, indent=2))
+    else:
+        print(content)
+        print(
+            f"[boldog] {record['model']} · role={role or '-'} · "
+            f"in={record['tokens_in']} out={record['tokens_out']} · "
+            f"${record['cost_usd'] if record['cost_usd'] is not None else '?'} · "
+            f"ledger id {record['id']}",
+            file=sys.stderr,
+        )
+    return 0
+
+
+def cmd_note(args) -> int:
+    rows = read_ledger()
+    for row in rows:
+        if row["id"] == args.id:
+            row["outcome"] = args.outcome
+            if args.text:
+                row["note"] = args.text
+            break
+    else:
+        print(f"error: no ledger entry {args.id}", file=sys.stderr)
+        return 2
+    LEDGER.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    print(f"noted: {args.id} outcome={args.outcome}")
+    return 0
+
+
+def cmd_ledger(args) -> int:
+    rows = read_ledger()[-args.limit :]
+    if args.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    total = sum(r.get("cost_usd") or 0 for r in read_ledger())
+    for r in rows:
+        print(
+            f"{r['ts']}  {r.get('role') or '-':10s}  {r['model']:38s}  "
+            f"in={r.get('tokens_in')} out={r.get('tokens_out')}  "
+            f"${(r.get('cost_usd') or 0):.4f}  outcome={r.get('outcome') or '-'}  {r.get('task') or ''}"
+        )
+    print(f"total recorded spend: ${total:.4f} across {len(read_ledger())} calls")
+    return 0
+
+
+def cmd_budget(args) -> int:
+    loadout = load_loadout()
+    cap = loadout.get("budget", {}).get("monthly_cap_usd", 200)
+    rows = read_ledger()
+    month = time.strftime("%Y-%m")
+    spent = sum(r.get("cost_usd") or 0 for r in rows if r["ts"].startswith(month))
+    by_role = {}
+    for r in rows:
+        if r["ts"].startswith(month):
+            by_role[r.get("role") or "direct"] = by_role.get(r.get("role") or "direct", 0) + (r.get("cost_usd") or 0)
+    out = {"month": month, "spent_usd": round(spent, 4), "cap_usd": cap, "fraction": round(spent / cap, 4) if cap else None, "by_role": {k: round(v, 4) for k, v in by_role.items()}}
+    if args.json:
+        print(json.dumps(out, indent=2))
+    else:
+        print(f"{month}: spent ${spent:.2f} of ${cap} cap ({out['fraction'] * 100:.1f}%)")
+        for k, v in sorted(by_role.items()):
+            print(f"  {k:12s} ${v:.4f}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="boldog", description="The conductor's CLI for OpenRouter.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("ask", help="ask a model, by role or slug")
+    a.add_argument("--role")
+    a.add_argument("--model")
+    a.add_argument("--prompt", required=True)
+    a.add_argument("--files", help="comma-separated files/dirs to include as context")
+    a.add_argument("--system")
+    a.add_argument("--task", help="one-line task label for the ledger")
+    a.add_argument("--max-tokens", type=int)
+    a.add_argument("--json", action="store_true")
+    a.set_defaults(fn=cmd_ask)
+
+    n = sub.add_parser("note", help="record an outcome on a ledger entry")
+    n.add_argument("--id", required=True)
+    n.add_argument("--outcome", required=True, choices=["passed", "failed", "escalated", "reviewed"])
+    n.add_argument("--text")
+    n.set_defaults(fn=cmd_note)
+
+    l = sub.add_parser("ledger", help="show recent calls")
+    l.add_argument("--limit", type=int, default=20)
+    l.add_argument("--json", action="store_true")
+    l.set_defaults(fn=cmd_ledger)
+
+    b = sub.add_parser("budget", help="spend vs cap, this month")
+    b.add_argument("--json", action="store_true")
+    b.set_defaults(fn=cmd_budget)
+
+    args = ap.parse_args()
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
