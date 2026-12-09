@@ -116,10 +116,17 @@ def run_tool(workdir, name, args):
 def call_api(key, model, messages):
     body = json.dumps({"model": model, "messages": messages,
                        "tools": TOOLS, "usage": {"include": True}}).encode()
-    req = urllib.request.Request(API, data=body, headers={
-        "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=300) as resp:
-        return json.load(resp)
+    last = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(API, data=body, headers={
+                "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                return json.load(resp)
+        except Exception as e:  # the proxy drops chunked responses; retry the call
+            last = e
+            time.sleep(3 * (attempt + 1) ** 2)
+    raise last
 
 
 def parse_script(path):
@@ -153,6 +160,10 @@ def main():
     def emit(rec):
         log.write(json.dumps(rec) + "\n")
         log.flush()
+
+    def save_history():
+        with open(a.log + ".history.json", "w", encoding="utf-8") as f:
+            json.dump(messages, f)
 
     emit({"event": "start", "model": a.model, "turns": len(turns), "workdir": workdir})
     for ti, turn_text in enumerate(turns, 1):
@@ -189,10 +200,10 @@ def main():
                                  "content": result[:60000]})
         else:
             emit({"event": "turn_step_cap", "turn": ti})
+        save_history()
     emit({"event": "end", "total_cost": total_cost, "total_steps": total_steps,
           "wall_s": round(time.time() - t0)})
-    with open(a.log + ".history.json", "w", encoding="utf-8") as f:
-        json.dump(messages, f)
+    save_history()
     print(f"DONE cost=${total_cost:.4f} steps={total_steps} wall={round(time.time()-t0)}s")
     return 0
 
