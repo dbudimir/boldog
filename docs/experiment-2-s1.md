@@ -100,6 +100,36 @@ bodies. No verdict is recorded. S1's quality prong therefore
 rests on the checks, the executed test suites, and the
 screenshot comparison (~/workspace/exp2/s1-comparison.html).
 
+## Third arm — Muse direct (added Dec 9, at the user's request)
+
+Same brief, same sandbox, fresh workdir
+(~/workspace/exp2/s1-muse/work). No OpenRouter: Muse wrote
+every file itself in one continuous session (~40 tool calls;
+not separately metered, so no dollar figure is claimed).
+
+- Stack: Express + node:sqlite behind a single-file data
+  layer (db.js) — the same pragmatic answer to "no DB
+  server" as the Boldog arm, reached independently.
+- **8/8 acceptance checks.** Its own API suite 5/5 (one
+  suite: auth, jobs, apply/duplicate/status, email outbox,
+  guards — thinner coverage than Boldog's 28, thicker than
+  nothing). Client built on the first attempt; server tests
+  passed on the first run (one package.json script fix).
+  Seed: 4 employers, 5 candidates, 15 jobs, 10 applications,
+  5 resumes. Boots, serves, login flows verified; five
+  screenshots taken (comparison page now shows all three
+  arms).
+- **Zero defects found in validation** — the interesting
+  contrast: every Boldog defect was a *cross-call*
+  consistency failure (contracts, joins, filters invented
+  differently by different calls). With one author holding
+  the whole system in one context, that failure class does
+  not occur. What the single-context build gives up is the
+  experiment's other axes: no independent test-writing pass
+  (5 tests vs 28), no cross-model review, and its cost is
+  whatever a full Muse session costs — unmetered here, and
+  certainly not $1.72.
+
 ## Reading
 
 On a long greenfield build, the session's cost curve is the
