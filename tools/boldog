@@ -3,10 +3,16 @@
 
 Commands:
   ask     --role <role> | --model <slug>  --prompt "..." [--files a,b]
-          [--system "..."] [--task "..."] [--max-tokens N] [--json]
+          [--system "..."] [--task "..."] [--job <id>] [--max-tokens N] [--json]
   note    --id <ledger-id> --outcome passed|failed|escalated|reviewed [--text "..."]
+  job     new --task "..." [--arm X] [--profile N] | list | show <id>
+  gate    --job <id> --name <gate> --result pass|fail [--text "..."]
   ledger  [--limit N] [--json]        recent calls
   budget  [--json]                    spend vs the loadout cap
+
+Job folders ($BOLDOG_HOME/jobs/<id>/) hold one task's brief, plan,
+per-call input/output and gate results — the audit unit the
+experiment scores (docs/experiment-1-plan.md).
 
 The API key comes from OPENROUTER_API_KEY in the environment and is
 never written anywhere. Every ask appends one JSON line to the ledger
@@ -27,6 +33,18 @@ API_URL = "https://openrouter.ai/api/v1/chat/completions"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("BOLDOG_HOME", Path.home() / ".local" / "share" / "boldog"))
 LEDGER = DATA_DIR / "ledger.jsonl"
+JOBS_DIR = DATA_DIR / "jobs"
+
+
+def job_path(job_id: str) -> Path:
+    return JOBS_DIR / job_id
+
+
+def load_job(job_id: str) -> dict | None:
+    p = job_path(job_id) / "job.json"
+    if not p.exists():
+        return None
+    return json.loads(p.read_text())
 
 
 def load_loadout() -> dict:
@@ -111,6 +129,7 @@ def cmd_ask(args) -> int:
         "role": role,
         "model": data.get("model", model),
         "task": args.task,
+        "job": args.job,
         "prompt_chars": len(user_text),
         "tokens_in": usage.get("prompt_tokens"),
         "tokens_out": usage.get("completion_tokens"),
@@ -120,6 +139,18 @@ def cmd_ask(args) -> int:
     }
     append_ledger(record)
     content = data["choices"][0]["message"]["content"] or ""
+    if args.job:
+        job = load_job(args.job)
+        if job is None:
+            print(f"warning: job {args.job} not found; call ledgered without a job folder", file=sys.stderr)
+        else:
+            calls_dir = job_path(args.job) / "calls"
+            calls_dir.mkdir(parents=True, exist_ok=True)
+            n = len(list(calls_dir.glob("*.md"))) + 1
+            (calls_dir / f"{n:03d}-{role or 'direct'}.md").write_text(
+                f"# call {n} — role={role or 'direct'} model={record['model']} ledger={record['id']}\n\n"
+                f"## input\n\n{user_text}\n\n## output\n\n{content}\n"
+            )
     if args.json:
         print(json.dumps({"record": record, "content": content}, indent=2))
     else:
@@ -131,6 +162,72 @@ def cmd_ask(args) -> int:
             f"ledger id {record['id']}",
             file=sys.stderr,
         )
+    return 0
+
+
+def cmd_job_new(args) -> int:
+    slug = "".join(c if c.isalnum() else "-" for c in args.task.lower()).strip("-")[:32].strip("-") or "task"
+    job_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{slug}-{uuid.uuid4().hex[:4]}"
+    d = job_path(job_id)
+    (d / "calls").mkdir(parents=True, exist_ok=True)
+    job = {
+        "id": job_id,
+        "task": args.task,
+        "arm": args.arm,
+        "profile": args.profile,
+        "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    (d / "job.json").write_text(json.dumps(job, indent=2) + "\n")
+    (d / "brief.md").write_text(f"# {args.task}\n\nArm: {args.arm or '-'} · Profile: {args.profile or '-'}\n")
+    if args.json:
+        print(json.dumps({"job": job, "path": str(d)}, indent=2))
+    else:
+        print(job_id)
+    return 0
+
+
+def cmd_job_list(args) -> int:
+    if not JOBS_DIR.exists():
+        print("no jobs yet")
+        return 0
+    for d in sorted(JOBS_DIR.iterdir()):
+        job = load_job(d.name)
+        if job:
+            rows = [r for r in read_ledger() if r.get("job") == d.name]
+            cost = sum(r.get("cost_usd") or 0 for r in rows)
+            print(f"{d.name}  calls={len(rows)} ${cost:.4f}  {job['task']}")
+    return 0
+
+
+def cmd_job_show(args) -> int:
+    job = load_job(args.id)
+    if job is None:
+        print(f"error: no job {args.id}", file=sys.stderr)
+        return 2
+    rows = [r for r in read_ledger() if r.get("job") == args.id]
+    gates_file = job_path(args.id) / "gates.jsonl"
+    gates = [json.loads(l) for l in gates_file.read_text().splitlines() if l.strip()] if gates_file.exists() else []
+    total = sum(r.get("cost_usd") or 0 for r in rows)
+    if args.json:
+        print(json.dumps({"job": job, "calls": rows, "gates": gates, "total_cost_usd": total}, indent=2))
+        return 0
+    print(f"job {job['id']}\ntask: {job['task']}\narm: {job.get('arm') or '-'} · profile: {job.get('profile') or '-'}")
+    for r in rows:
+        print(f"  {r['ts']} {r.get('role') or '-':10s} {r['model']:36s} ${r.get('cost_usd') or 0:.4f} outcome={r.get('outcome') or '-'}")
+    for g in gates:
+        print(f"  gate {g['name']}: {g['result']} {g.get('text') or ''}")
+    print(f"total: ${total:.4f} across {len(rows)} calls")
+    return 0
+
+
+def cmd_gate(args) -> int:
+    if load_job(args.job) is None:
+        print(f"error: no job {args.job}", file=sys.stderr)
+        return 2
+    entry = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "name": args.name, "result": args.result, "text": args.text}
+    with (job_path(args.job) / "gates.jsonl").open("a") as f:
+        f.write(json.dumps(entry) + "\n")
+    print(f"gate recorded: {args.name}={args.result} for job {args.job}")
     return 0
 
 
@@ -197,9 +294,31 @@ def main() -> int:
     a.add_argument("--files", help="comma-separated files/dirs to include as context")
     a.add_argument("--system")
     a.add_argument("--task", help="one-line task label for the ledger")
+    a.add_argument("--job", help="job id (from `job new`); files the call under the job folder")
     a.add_argument("--max-tokens", type=int)
     a.add_argument("--json", action="store_true")
     a.set_defaults(fn=cmd_ask)
+
+    j = sub.add_parser("job", help="job folders: new | list | show")
+    jsub = j.add_subparsers(dest="job_cmd", required=True)
+    jn = jsub.add_parser("new")
+    jn.add_argument("--task", required=True)
+    jn.add_argument("--arm", choices=["control-a", "control-b", "boldog"])
+    jn.add_argument("--profile", type=int)
+    jn.add_argument("--json", action="store_true")
+    jn.set_defaults(fn=cmd_job_new)
+    jsub.add_parser("list").set_defaults(fn=cmd_job_list)
+    js = jsub.add_parser("show")
+    js.add_argument("id")
+    js.add_argument("--json", action="store_true")
+    js.set_defaults(fn=cmd_job_show)
+
+    g = sub.add_parser("gate", help="record a gate result on a job")
+    g.add_argument("--job", required=True)
+    g.add_argument("--name", required=True)
+    g.add_argument("--result", required=True, choices=["pass", "fail"])
+    g.add_argument("--text")
+    g.set_defaults(fn=cmd_gate)
 
     n = sub.add_parser("note", help="record an outcome on a ledger entry")
     n.add_argument("--id", required=True)
