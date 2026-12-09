@@ -144,7 +144,7 @@ validation step** — record what was seeded; do not treat an
 unavailable live database as a blocker or fake its presence.
 
 Status: corpus selected and briefs extracted (Dec 9, 2026);
-control driver built and smoke-tested. Scope narrowed Dec 9
+control driver built and smoke-tested. S1 RUN Dec 9 — record in docs/experiment-2-s1.md (control $10.24 cap-hit, Boldog clean run $1.72, both 8/8 checks; blind judge attempted, channel failed). Scope narrowed Dec 9
 (user): **start with S1 only** — the job-board build — including
 a visual comparison (screenshots of the spec's five pages from
 both arms' running apps, side by side). First control attempt
